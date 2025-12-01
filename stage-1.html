@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Soils Quest — Etapa (1) — Clique & Leia</title>
+<style>
+  /* ===== PAGE LAYOUT ===== */
+  :root{
+    --icon-size:72px; /* todos os ícones com mesmo tamanho */
+    --modal-w:920px;
+    --modal-h:560px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background: #081220 url("https://eng-pablo-tec.github.io/solos1/img/02-02.webp") center/cover no-repeat;
+    font-family: "Inter", Arial, sans-serif;
+    color:#0b1720;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px;
+  }
+
+  .board{
+    width:980px;
+    height:640px;
+    background:rgba(255,255,255,0.94);
+    border-radius:10px;
+    box-shadow:0 18px 40px rgba(0,0,0,.45);
+    position:relative;
+    overflow:hidden;
+    padding:18px;
+  }
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+    gap:10px;
+  }
+  header h1{font-size:20px;margin:0}
+  header .subtitle{font-size:13px;color:#334155}
+
+  /* grid of hotspots overlaid — positions in percent */
+  .scene {
+    position:relative;
+    width:100%;
+    height:560px;
+    background: url("https://eng-pablo-tec.github.io/solos1/img/02-02.webp") center/cover no-repeat;
+    border-radius:6px;
+    overflow:hidden;
+    display:block;
+  }
+
+  /* hotspot icon */
+  .hotspot{
+    position:absolute;
+    width:var(--icon-size);
+    height:var(--icon-size);
+    border-radius:8px;
+    overflow:hidden;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:3px solid rgba(255,255,255,0.9);
+    box-shadow:0 6px 14px rgba(0,0,0,.35);
+    transition:transform .12s ease, box-shadow .12s ease, border-color .18s;
+    background: #fff;
+  }
+  .hotspot img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .hotspot:hover{transform:translateY(-6px) scale(1.03)}
+  .hotspot.done { border-color: #14b866; box-shadow: 0 8px 20px rgba(20,184,102,.18); }
+
+  /* small label under icon */
+  .hotspot .miniLabel{
+    position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%);
+    background:rgba(0,0,0,0.7); color:#fff; padding:4px 8px; border-radius:6px; font-size:12px; white-space:nowrap;
+    display:none;
+  }
+  .hotspot:hover .miniLabel{display:block}
+
+  /* ===== MODALS ===== */
+  .overlay{
+    position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(3,7,18,0.55);
+    display:none; align-items:center; justify-content:center; z-index:1200;
+  }
+  .overlay.active{display:flex}
+
+  .modal{
+    width:var(--modal-w);
+    height:var(--modal-h);
+    max-width:95vw;
+    max-height:95vh;
+    background:#fff;
+    border-radius:10px;
+    padding:18px;
+    box-shadow:0 20px 60px rgba(2,6,23,.6);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .modal h2{margin:0 0 10px 0}
+  .modal .content{
+    flex:1;
+    overflow:auto;
+    padding-right:6px;
+  }
+
+  /* ensure no page scrollbar required: modals have internal scrolling disabled in our usage */
+  .content.noScroll{ overflow:hidden; }
+
+  .modal .footer{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:12px;
+    gap:10px;
+  }
+
+  .btn {
+    background:#0b6fbd; color:#fff; border:0; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:700;
+  }
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .btn.secondary{background:#e6e6e6; color:#111; font-weight:700}
+
+  /* QUESTION FORM LAYOUT - make sure fits inside modal without page scroll */
+  .quizGrid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:12px;
+    align-items:start;
+  }
+  .questionCard{
+    background:#fbfbff; border-radius:8px; padding:10px; border:1px solid #e6e9ef;
+  }
+  .questionCard p{margin:0 0 8px 0; font-weight:700}
+  .options{display:flex;gap:8px;flex-wrap:wrap}
+  .option{
+    flex:1 1 calc(50% - 8px);
+    border-radius:8px;
+    padding:8px;
+    background:#fff;
+    border:1px solid #d7dfe8;
+    cursor:pointer;
+    text-align:left;
+  }
+  .option input{margin-right:8px}
+  .option.selected{background:#dff5e6;border-color:#14b866}
+
+  /* result panel */
+  .resultBox{padding:10px;border-radius:8px;background:#f7fff6;border:1px solid #d6f0db}
+
+  /* small helpers */
+  .row{display:flex;gap:8px;align-items:center}
+  .muted{color:#6b7280;font-size:13px}
+  .countdown{font-weight:900;color:#c2410c}
+
+  @media (max-width:1024px){
+    :root{ --modal-w:860px; --modal-h:640px }
+    .scene{height:500px}
+  }
+  @media (max-width:720px){
+    :root{ --modal-w:92vw; --modal-h:84vh }
+    .scene{height:420px}
+  }
+</style>
+</head>
+<body>
+  <div class="board" role="main" aria-label="Mapa de atividades">
+    <header>
+      <div>
+        <h1>Soils Quest — Clique & Leia</h1>
+        <div class="subtitle">Clique em 1 dos 10 pontos — leia, responda e avance</div>
+      </div>
+      <div>
+        <div class="row">
+          <div class="muted">Progresso:</div>
+          <div id="progressText" style="font-weight:800;margin-left:6px">0 / 10</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="scene" id="scene">
+      <!-- Ten hotspots positioned in percent for responsivity -->
+      <!-- All icons use the same image (flag) sized equally -->
+      <!-- IDs: hs1 ... hs10 -->
+      <div id="hs1"  class="hotspot" style="left:6%; top:10%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs1 (substituir)"><div class="miniLabel">Origem</div></div>
+      <div id="hs2"  class="hotspot" style="left:20%; top:22%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs2 (substituir)"><div class="miniLabel">Intemperismo</div></div>
+      <div id="hs3"  class="hotspot" style="left:34%; top:12%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs3 (substituir)"><div class="miniLabel">Clima</div></div>
+      <div id="hs4"  class="hotspot" style="left:60%; top:18%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs4 (substituir)"><div class="miniLabel">Rochas</div></div>
+      <div id="hs5"  class="hotspot" style="left:78%; top:30%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs5 (substituir)"><div class="miniLabel">Vegetação</div></div>
+      <div id="hs6"  class="hotspot" style="left:12%; top:58%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs6 (substituir)"><div class="miniLabel">Horizontes</div></div>
+      <div id="hs7"  class="hotspot" style="left:36%; top:62%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs7 (substituir)"><div class="miniLabel">Granulometria</div></div>
+      <div id="hs8"  class="hotspot" style="left:56%; top:66%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs8 (substituir)"><div class="miniLabel">Atterberg</div></div>
+      <div id="hs9"  class="hotspot" style="left:72%; top:54%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs9 (substituir)"><div class="miniLabel">Permeab.</div></div>
+      <div id="hs10" class="hotspot" style="left:86%; top:68%"><img src="https://boracolorir.com.br/wp-content/uploads/2023/01/bandeira-do-brasil-qualidade-maxima-capa-3.jpg" alt="hot_hs10 (substituir)"><div class="miniLabel">Fundações</div></div>
+    </div>
+
+    <footer style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+      <div><small class="muted">Imagem base/ícones: substitua os srcs se quiser imagens próprias.</small></div>
+      <div><button class="btn secondary" id="resetAll">Resetar tudo</button></div>
+    </footer>
+  </div>
+
+  <!-- ===== MODAL A: leitura obrigatória (1 minuto) ===== -->
+  <div id="overlayA" class="overlay" aria-hidden="true" role="dialog" aria-label="Leitura obrigatória">
+    <div class="modal" role="document" aria-modal="true">
+      <h2 id="aTitle">Leitura obrigatória</h2>
+      <div class="content noScroll" id="aText" style="display:flex;flex-direction:column;justify-content:center;gap:10px">
+        <!-- text added by JS -->
+      </div>
+
+      <div class="footer">
+        <div class="row"><div class="muted">Conteúdo liberado em:</div> <div class="countdown" id="countdown">30s</div></div>
+        <div>
+          <button class="btn secondary" id="aClose" disabled>Continuar para perguntas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL B: quiz (5 perguntas) ===== -->
+  <div id="overlayB" class="overlay" aria-hidden="true" role="dialog" aria-label="Questionário">
+    <div class="modal" role="document" aria-modal="true">
+      <h2 id="bTitle">Questionário — responda 1 opção por pergunta</h2>
+      <div class="content" id="bContent" style="display:flex;flex-direction:column;gap:10px">
+        <div class="quizGrid" id="quizGrid">
+          <!-- perguntas geradas por JS (5 perguntas) -->
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="muted">Selecione 1 alternativa por pergunta e clique Avançar</div>
+        <div>
+          <button class="btn" id="submitQuiz" disabled>Avançar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL C: resultado e feedback ===== -->
+  <div id="overlayC" class="overlay" aria-hidden="true" role="dialog" aria-label="Resultado">
+    <div class="modal" role="document" aria-modal="true">
+      <h2 id="cTitle">Resultado</h2>
+      <div class="content" id="cContent" style="display:flex;flex-direction:column;gap:12px;justify-content:center">
+        <div class="resultBox" id="resultBox">
+          <!-- feedback gerado por JS -->
+        </div>
+      </div>
+
+      <div class="footer">
+        <div></div>
+        <div>
+          <button class="btn" id="nextBtn">Próxima Etapa</button>
+          <button class="btn secondary" id="closeResult">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ====== DATA (simples, low-code) ======
+   Para cada hotspot (id: hs1..hs10) definimos:
+   - title (para modal A)
+   - text (5 linhas)
+   - questions: array of 5 {q, options:[4], answerIndex}
+*/const HOTSPOTS = {
+  hs1:{ title:'Origem dos Solos', text:[
+    "No começo da Terra, tudo era muito quente, com vulcões e rochas novas.",
+    "As rochas quebraram aos poucos com calor, água e vento.",
+    "Esses pedacinhos formaram o primeiro material que deu origem ao solo.",
+    "A gravidade puxou tudo para baixo e a chuva ajudou a desgastar mais.",
+    "É daí que surgiram as primeiras camadas simples de solo."
+  ],
+  questions: [
+    { q:"Qual agente inicia a formação do solo na Terra primitiva?", options:["Vulcanismo","Intemperismo biológico","Ação humana","Poluição"], answer:0 },
+    { q:"Regolito refere-se a:", options:["Camada de rochas intactas","Material intemperizado sobre rocha", "Tipo de solo orgânico","Um tipo de planta"], answer:1 },
+    { q:"Formação de solo leva:", options:["Dias","Anos","Séculos a milhões de anos","Horas"], answer:2 },
+    { q:"Um fator importante foi:", options:["Ação lunar","Vulcanismo e clima","Computação","Exploração espacial"], answer:1 },
+    { q:"Solo inicial é:", options:["Altamente fértil sempre","Um estágio de transformação","Igual ao solo atual","Rochoso e sem porosidade"], answer:1 }
+  ]},
+
+  hs2:{ title:'Intemperismo', text:[
+    "Intemperismo é quando a rocha vai se desgastando com água, vento e calor.",
+    "A água e os minerais reagem e mudam a rocha por dentro.",
+    "Ser vivos também ajudam quebrando e alterando o material.",
+    "Climas quentes e úmidos desgastam mais rápido.",
+    "Desse processo aparecem argilas e outros materiais do solo."
+  ],
+  questions:[
+    { q:"Intemperismo químico ocorre com:", options:["Congelamento","Água e reações químicas","Impacto mecânico","Explosão"], answer:1},
+    { q:"Intemperismo físico inclui:", options:["Hidrólise","Termoclastia","Oxidação","Fotossíntese"], answer:1},
+    { q:"Organismos aceleram pela:", options:["Pressão tectônica","Produção de ácidos e raízes","Luz","Pressão atmosférica"], answer:1},
+    { q:"Clima úmido ->", options:["Acelera intemperismo químico","Impede intemperismo","Transforma em rocha","Nenhuma"], answer:0},
+    { q:"Produto comum do intemperismo é:", options:["Plástico","Argila","Vidro","Metal"], answer:1}
+  ]},
+
+  hs3:{ title:'Clima e Solo', text:[
+    "O clima controla o quão rápido o solo se forma.",
+    "Muita chuva leva nutrientes para baixo do solo.",
+    "Calor faz as reações acontecerem mais rápido.",
+    "No frio, o solo quebra mais por dilatação e contração.",
+    "Por isso cada região tem um tipo de solo diferente."
+  ],
+  questions:[
+    { q:"Chuva intensa causa:", options:["Lixiviação","Compactação","Congelamento","Aquecimento"], answer:0},
+    { q:"Alta temperatura ->", options:["Diminui reações","Acelera reações químicas","Cria gelo","Reduz intemperismo"], answer:1},
+    { q:"Clima frio favorece:", options:["Intemperismo químico","Termoclastia","Formação de argila","Nenhuma"], answer:1},
+    { q:"Lixiviação remove:", options:["Partículas grandes","Soluveis e íons","Rochas inteiras","Ar"], answer:1},
+    { q:"Para engenharia, clima influencia:", options:["Seleção de fundação","Escolha de tinta","Visão artística","Nada"], answer:0}
+  ]},
+
+  hs4:{ title:'Rochas e Fragmentos', text:[
+    "O solo vem da rocha que existe no local.",
+    "Quando a rocha quebra, fica mais fácil reagir com água.",
+    "Certos minerais viram argila com o tempo.",
+    "Saber qual rocha existe ajuda em obras.",
+    "Rochas duras geram solos rasos; rochas fracas geram solos mais profundos."
+  ],
+  questions:[
+    { q:"Mineral que vira argila comum:", options:["Feldspato","Quartzo","Ouro","Diamante"], answer:0},
+    { q:"Área superficial maior ->", options:["Menos intemperismo","Mais intemperismo","Mesmo","Nenhuma"], answer:1},
+    { q:"Solo raso costuma sobre:", options:["Rochas duras","Areia fina","Argila mole","Solo organico"], answer:0},
+    { q:"Lithologia é:", options:["Estudo de rochas","Medida de solo","Ferramenta","Tipo de planta"], answer:0},
+    { q:"Fragmentação promove:", options:["Redução de reações","Aumento de reações","Cura da rocha","Nenhuma"], answer:1}
+  ]},
+
+  hs5:{ title:'Vegetação e Húmus', text:[
+    "As plantas deixam folhas e raízes que viram matéria orgânica.",
+    "Essa matéria vira húmus quando se decompõe.",
+    "Húmus melhora a água e os nutrientes do solo.",
+    "Muita vegetação impede erosão.",
+    "Cada tipo de planta muda um pouco o solo."
+  ],
+  questions:[
+    { q:"Húmus melhora:", options:["Permeabilidade negativa","Retenção de água","Tensão superficial","Nada"], answer:1},
+    { q:"Decomposição é feita por:", options:["Micro-organismos","Luz solar","Força tectônica","Magnetismo"], answer:0},
+    { q:"Vegetação reduz:", options:["Lixiviação","Erosão","Saturação","Nada"], answer:1},
+    { q:"Raízes influenciam:", options:["Estrutura do solo","Altura de montanhas","Clima global","GPS"], answer:0},
+    { q:"Húmus é:", options:["Matéria orgânica estabilizada","Areia fina","Óxido metálico","Água"], answer:0}
+  ]},
+
+  hs6:{ title:'Horizontes do Solo', text:[
+    "O solo tem camadas chamadas O, A, B, C e R.",
+    "O A tem bastante matéria orgânica.",
+    "O B acumula minerais que descem da camada de cima.",
+    "O C é o material quase rocha.",
+    "Essas camadas ajudam muito em sondagens."
+  ],
+  questions:[
+    { q:"Hor. A tem:", options:["Húmus e raízes","Somente rocha","Água salgada","Areia limpa"], answer:0},
+    { q:"Hor. B tende a:", options:["Acumular minerais","Perder minerais","Ser organico","Ser rochoso"], answer:0},
+    { q:"Hor. C é:", options:["Material pouco intemperizado","Supeficie produtiva","Húmus","Nenhuma"], answer:0},
+    { q:"R refere-se a:", options:["Rocha","Rios","Rastejamento","Radiação"], answer:0},
+    { q:"Identificar horizontes é útil para:", options:["Projetos de fundação","Fotografia","Pintura","Musculação"], answer:0}
+  ]},
+
+  hs7:{ title:'Granulometria', text:[
+    "Granulometria é o tamanho dos grãos do solo.",
+    "Peneiras e água ajudam a separar areia, silte e argila.",
+    "Areia deixa a água passar rápido.",
+    "Argila segura mais água.",
+    "O tipo de grão muda como o solo reage em obras."
+  ],
+  questions:[
+    { q:"Granulometria mostra:", options:["Tamanho dos grãos","Temperatura","pH","Cor"], answer:0},
+    { q:"Areia ->", options:["Alta permeabilidade","Alta plasticidade","Retenção de água","Nenhuma"], answer:0},
+    { q:"Argila ->", options:["Retém água","Drena muito bem","Não tem coesão","É líquida"], answer:0},
+    { q:"Peneira retém 20g + 80g = ", options:["100g","160g","60g","20g"], answer:0},
+    { q:"Fraction dominante = maior %", options:["Verdadeiro","Falso","Depende","Nenhuma"], answer:0}
+  ]},
+
+  hs8:{ title:'Limites de Atterberg', text:[
+    "Os limites mostram como o solo muda com água.",
+    "LL é quanto de água deixa o solo mais mole.",
+    "LP é quando o solo passa de plástico para quebradiço.",
+    "Solo com LL maior costuma ter mais argila.",
+    "Isso ajuda a classificar solos finos."
+  ],
+  questions:[
+    { q:"IP = LL - LP", options:["Verdadeiro","Falso","Às vezes","Nunca"], answer:0},
+    { q:"LL=60 LP=30 IP=", options:["30","90","-30","15"], answer:0},
+    { q:"LL alto indica:", options:["Mais argila","Mais areia","Solo organico","Nenhuma"], answer:0},
+    { q:"Atterberg serve para:", options:["Classificar solos finos","Contar pedras","Medir cor","Medir odor"], answer:0},
+    { q:"LP representa:", options:["Limite de plasticidade","Liquidez","Permeabilidade","Nada"], answer:0}
+  ]},
+
+  hs9:{ title:'Permeabilidade', text:[
+    "Permeabilidade é quanta água consegue passar pelo solo.",
+    "Areia deixa passar rápido; argila quase não deixa.",
+    "Isso é importante para drenagem e obras.",
+    "Testes no laboratório medem o valor de k.",
+    "Cada obra precisa saber a permeabilidade do local."
+  ],
+  questions:[
+    { q:"Areia drena melhor que argila:", options:["Verdadeiro","Falso","Depende","Nunca"], answer:0},
+    { q:"Permeabilidade baixa causa:", options:["Encharcamento","Drenagem rápida","Secura extrema","Gelo"], answer:0},
+    { q:"Fluxo de 2 cm/s em 10 s percorre:", options:["20 cm","2 cm","200 cm","0 cm"], answer:0},
+    { q:"5 L/min em 12 min = ", options:["60 L","10 L","6 L","5 L"], answer:0},
+    { q:"Projetos precisam de:", options:["Valor de k local","Valor global","Nada","Opinião"], answer:0}
+  ]},
+
+  hs10:{ title:'Fundações', text:[
+    "Fundações levam o peso da obra para o solo.",
+    "Sapata é para solos bons perto da superfície.",
+    "Estaca é usada em solos fracos.",
+    "A sondagem mostra a resistência e o lençol freático.",
+    "O engenheiro usa esses dados para calcular a fundação."
+  ],
+  questions:[
+    { q:"Quando usar estacas:", options:["Solo fraco em superfície","Solo ótimo","Sempre","Nunca"], answer:0},
+    { q:"Sondagem N-SPT indica:", options:["Resistência à penetração","Cor do solo","Temperatura","Odor"], answer:0},
+    { q:"Sapatas são fundações:", options:["Rasas","Profundas","Temporarias","Inexistentes"], answer:0},
+    { q:"Recalque diferencial causa:", options:["Trincas","Melhoria do solo","Aumento de carga","Nenhuma"], answer:0},
+    { q:"Projetos dependem de:", options:["Relatório de sondagem","Só palpites","Horóscopo","Nada"], answer:0}
+  ]}
+};
+
+
+/* ====== STORAGE e PROGRESS ===== */
+const STORAGE_KEY = 'soil_clicks_done'; // armazena array de ids (e.g. ['hs1','hs3'])
+function readDone(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]') }catch(e){return []} }
+function saveDone(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)) }
+function markDone(id){
+  const cur = readDone();
+  if(!cur.includes(id)){ cur.push(id); saveDone(cur); updateProgressUI(); document.getElementById(id).classList.add('done') }
+}
+
+/* ====== INIT ===== */
+document.addEventListener('DOMContentLoaded', ()=> {
+  // attach click handlers for all hotspots
+  for(let i=1;i<=10;i++){
+    const id = 'hs'+i;
+    const el = document.getElementById(id);
+    if(!el) continue;
+    el.addEventListener('click', ()=> onHotspotClick(id));
+  }
+  // restore done classes
+  const done = readDone();
+  done.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.add('done');
+  });
+  updateProgressUI();
+
+  // reset button
+  document.getElementById('resetAll').addEventListener('click', ()=> {
+    if(confirm('Resetar todo progresso desta página?')){ localStorage.removeItem(STORAGE_KEY); location.reload() }
+  });
+
+  // modal buttons
+  document.getElementById('aClose').addEventListener('click', ()=> {
+    // only enabled after countdown
+    closeOverlayA();
+    openQuiz();
+  });
+
+  document.getElementById('submitQuiz').addEventListener('click', ()=> {
+    handleSubmitQuiz();
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', ()=> {
+    // go to next stage HTML (example)
+    // here we just close result and mark done (already marked)
+    closeOverlayC();
+    alert('Próxima etapa (aqui você pode redirecionar para stage-2.html)');
+  });
+  document.getElementById('closeResult').addEventListener('click', closeOverlayC);
+});
+
+/* ====== UI helpers ===== */
+function updateProgressUI(){
+  const done = readDone();
+  document.getElementById('progressText').textContent = `${done.length} / 10`;
+}
+
+/* ====== HOTSPOT FLOW ===== */
+let currentHotspot = null;
+
+function onHotspotClick(id){
+  currentHotspot = id;
+  // create modal A content (5 lines)
+  const cfg = HOTSPOTS[id];
+  if(!cfg) return alert('Conteúdo não definido para ' + id);
+
+  document.getElementById('aTitle').textContent = cfg.title;
+  const aText = document.getElementById('aText');
+  aText.innerHTML = ''; // clear
+  // put the 5 lines as paragraphs centered
+  cfg.text.forEach(line => {
+    const p = document.createElement('p');
+    p.style.margin='6px 0';
+    p.style.lineHeight='1.3';
+    p.style.fontSize='15px';
+    p.textContent = line;
+    aText.appendChild(p);
+  });
+
+  openOverlayA(); // show modal A and start 30s lock
+}
+
+/* ====== MODAL A logic (1 minute lock) ===== */
+let aCountdownTimer = null;
+function openOverlayA(){
+  const ov = document.getElementById('overlayA');
+  ov.classList.add('active');
+  ov.setAttribute('aria-hidden','false');
+
+  const countdownEl = document.getElementById('countdown');
+  let seconds = 30;
+  countdownEl.textContent = seconds + 's';
+  const closeBtn = document.getElementById('aClose');
+  closeBtn.disabled = true;
+
+  // clear previous if any
+  if(aCountdownTimer) clearInterval(aCountdownTimer);
+
+  aCountdownTimer = setInterval(()=>{
+    seconds--;
+    countdownEl.textContent = seconds + 's';
+    if(seconds <= 0){
+      clearInterval(aCountdownTimer);
+      countdownEl.textContent = 'Agora!';
+      closeBtn.disabled = false;
+      // change button label
+      closeBtn.textContent = 'Continuar para perguntas';
+    }
+  }, 1000);
+}
+
+function closeOverlayA(){
+  const ov = document.getElementById('overlayA');
+  ov.classList.remove('active');
+  ov.setAttribute('aria-hidden','true');
+  // stop timer if still running
+  if(aCountdownTimer) clearInterval(aCountdownTimer);
+}
+
+/* ====== MODAL B (quiz) ===== */
+function openQuiz(){
+  const ov = document.getElementById('overlayB');
+  ov.classList.add('active'); ov.setAttribute('aria-hidden','false');
+
+  // create quiz UI from HOTSPOTS[currentHotspot].questions (5 q)
+  const quizGrid = document.getElementById('quizGrid');
+  quizGrid.innerHTML = '';
+  const qs = HOTSPOTS[currentHotspot].questions;
+  // ensure exactly 5 questions; if source has different, slice/pad
+  const five = qs.slice(0,5);
+  // track answers
+  window._currentAnswers = new Array(five.length).fill(null);
+
+  five.forEach((qObj, qi) => {
+    const card = document.createElement('div');
+    card.className = 'questionCard';
+    const pq = document.createElement('p');
+    pq.textContent = `Q${qi+1}. ${qObj.q}`;
+    card.appendChild(pq);
+
+    const opts = document.createElement('div'); opts.className='options';
+    qObj.options.forEach((opt, oi) => {
+      const optWrap = document.createElement('label');
+      optWrap.className = 'option';
+      optWrap.tabIndex = 0;
+      optWrap.setAttribute('data-qi', qi);
+      optWrap.setAttribute('data-oi', oi);
+
+      const radio = document.createElement('input');
+      radio.type='radio';
+      radio.name = 'q' + qi;
+      radio.value = oi;
+      radio.style.pointerEvents='none'; // we'll handle clicks on label
+
+      optWrap.appendChild(radio);
+      const span = document.createElement('span');
+      span.textContent = opt;
+      optWrap.appendChild(span);
+
+      // click selects
+      optWrap.addEventListener('click', (e)=>{
+        // mark selection visually and store
+        const qIndex = Number(optWrap.getAttribute('data-qi'));
+        const oIndex = Number(optWrap.getAttribute('data-oi'));
+        window._currentAnswers[qIndex] = oIndex;
+        // clear previous selected in this question
+        const siblings = opts.querySelectorAll('.option');
+        siblings.forEach(s=> s.classList.remove('selected'));
+        optWrap.classList.add('selected');
+        // set radio checked
+        optWrap.querySelector('input').checked = true;
+        // enable submit button only if all answers chosen
+        const allChosen = window._currentAnswers.every(v => v !== null);
+        document.getElementById('submitQuiz').disabled = !allChosen;
+      });
+
+      opts.appendChild(optWrap);
+    });
+
+    card.appendChild(opts);
+    quizGrid.appendChild(card);
+  });
+
+  // ensure submit disabled until all answered
+  document.getElementById('submitQuiz').disabled = true;
+}
+
+/* ====== SUBMIT QUIZ => MODAL C (results) ===== */
+function handleSubmitQuiz(){
+  const answers = window._currentAnswers || [];
+  const qs = HOTSPOTS[currentHotspot].questions.slice(0,5);
+  let correct = 0;
+  qs.forEach((qObj,i) => { if(answers[i] === qObj.answer) correct++ });
+
+  // create feedback (simple)
+  const resultBox = document.getElementById('resultBox');
+  resultBox.innerHTML = ''; // clear
+  const h = document.createElement('div'); h.innerHTML = `<strong>${HOTSPOTS[currentHotspot].title}</strong>`;
+  const p = document.createElement('div'); p.style.marginTop='6px';
+  p.innerHTML = `<div>Você acertou <strong>${correct} de ${qs.length}</strong>.</div>`;
+
+  // short feedback text depending on score
+  const feedback = document.createElement('div'); feedback.style.marginTop='8px';
+  if(correct === qs.length) feedback.innerHTML = `<em>Excelente — você dominou este tema!</em>`;
+  else if(correct >= Math.ceil(qs.length*0.6)) feedback.innerHTML = `<em>Bom — reveja alguns pontos e siga para a próxima.</em>`;
+  else feedback.innerHTML = `<em>Precisa reforçar — reveja o texto e tente novamente depois.</em>`;
+
+  resultBox.appendChild(h); resultBox.appendChild(p); resultBox.appendChild(feedback);
+
+  // mark hotspot done
+  markDone(currentHotspot);
+
+  // close quiz modal and open result modal
+  closeOverlayB();
+  openOverlayC();
+}
+
+function closeOverlayB(){ const ov=document.getElementById('overlayB'); ov.classList.remove('active'); ov.setAttribute('aria-hidden','true') }
+function openOverlayC(){ const ov=document.getElementById('overlayC'); ov.classList.add('active'); ov.setAttribute('aria-hidden','false') }
+function closeOverlayC(){ const ov=document.getElementById('overlayC'); ov.classList.remove('active'); ov.setAttribute('aria-hidden','true') }
+
+/* ====== Accessibility: ESC disabled to force flow (optional) ===== */
+/* If you prefer to allow ESC to close modals, remove/modify this handler. */
+document.addEventListener('keydown', (e)=>{
+  // prevent escape closing overlays to force student flow
+  if(e.key === 'Escape'){
+    e.preventDefault();
+  }
+});
+</script>
+</body>
+</html>

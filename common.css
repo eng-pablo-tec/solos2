@@ -1,0 +1,63 @@
+/* common.css — estilos compartilhados e animações */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Arial,Helvetica,sans-serif;background:#0f1724;color:#f8fafc;min-height:100vh}
+.wrap{max-width:980px;margin:24px auto;padding:20px;background:linear-gradient(180deg,#123,#0b2740);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+h1{text-align:center;margin-bottom:8px}
+.hint{opacity:.9;text-align:center;margin-bottom:12px}
+.stagesGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.stageBtn{background:linear-gradient(45deg,#2b6ea6,#2b8fb2);color:#fff;border:none;padding:12px;border-radius:8px;cursor:pointer;text-align:left;line-height:1.2;box-shadow:0 6px 12px rgba(0,0,0,.4)}
+.stageBtn:active{transform:translateY(2px)}
+.controls{display:flex;justify-content:center;margin-top:12px}
+button{font-weight:700}
+
+/* stage page shared */
+.stageWrapper{max-width:900px;margin:20px auto;background:#f6f6f8;color:#111;border-radius:10px;padding:12px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.stageHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.progressBar{height:10px;background:#ddd;border-radius:6px;overflow:hidden;width:56%}
+.progressFill{height:100%;width:0;background:linear-gradient(90deg,#6ee7b7,#3b82f6)}
+.stageCanvas{position:relative;background:#222;border-radius:8px;overflow:hidden;height:520px;display:flex;align-items:center;justify-content:center}
+
+/* background image shown inside, scaled */
+.stageCanvas img.bg{
+  width:100%;height:100%;object-fit:cover;display:block;filter:contrast(.95) saturate(.9);
+}
+
+/* hotspots (personagens e itens) */
+.hotspot{
+  position:absolute;
+  cursor:pointer;
+  transform-origin:center;
+  transition:transform .18s ease, opacity .18s ease;
+  user-select:none;
+}
+.hotspot:hover{transform:scale(1.06)}
+.hotspot .label{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);background:#111b;color:#fff;padding:4px 8px;border-radius:6px;font-size:12px;white-space:nowrap;opacity:.95}
+
+/* small feedback popup */
+.toast{
+  position:absolute;left:50%;transform:translateX(-50%);top:14px;background:rgba(0,0,0,.75);color:#fff;padding:8px 12px;border-radius:8px;font-weight:700;z-index:50;display:none;
+}
+
+/* animations */
+@keyframes shake {0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+.shake{animation:shake .6s}
+
+/* funny tornado effect */
+.tornado{
+  position:absolute;width:80px;height:120px;border-radius:40%/30%;background:linear-gradient(180deg,#eee,#ccc);opacity:.95;filter:blur(.5px);
+  box-shadow:0 8px 24px rgba(0,0,0,.6);transform:rotate(10deg);z-index:60;pointer-events:none;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin {0%{transform:rotate(0) translateY(0)}100%{transform:rotate(360deg) translateY(-6px)}}
+
+/* info panel */
+.infoPanel{position:relative;padding:10px;background:#fff;border-radius:8px;color:#111;margin-top:12px}
+.infoPanel h3{margin-bottom:8px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.smallBtn{padding:8px 10px;border-radius:6px;border:0;background:#1f6feb;color:#fff;cursor:pointer}
+
+/* responsive */
+@media (max-width:700px){
+  .stageCanvas{height:420px}
+  .wrap{padding:12px}
+}

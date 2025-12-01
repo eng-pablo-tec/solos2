@@ -1,0 +1,32 @@
+<!-- stage-4.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Etapa 4</title><link rel="stylesheet" href="common.css"></head>
+<body>
+  <div class="stageWrapper">
+    <div class="stageHeader"><h2>Etapa 4 — Fases do Solo</h2><div class="progressBar" id="prog"><div class="progressFill"></div></div></div>
+    <div class="stageCanvas" id="canvas">
+      <img class="bg" src="https://chb.com.br/storage/blog/213557.jpg" alt="stage4-bg (substitua por sua imagem)"/>
+      <div id="hot_solid" class="hotspot" style="left:18%;top:36%;width:90px;height:90px;"><img src="https://chb.com.br/storage/blog/213557.jpg" alt="hot_solid (substitua)"/><div class="label">Sólidos</div></div>
+      <div id="hot_water" class="hotspot" style="left:48%;top:48%;width:90px;height:90px;"><img src="https://chb.com.br/storage/blog/213557.jpg" alt="hot_water2 (substitua)"/><div class="label">Líquidos</div></div>
+      <div id="hot_air" class="hotspot" style="left:78%;top:38%;width:90px;height:90px;"><img src="https://chb.com.br/storage/blog/213557.jpg" alt="hot_air (substitua)"/><div class="label">Gasosos</div></div>
+    </div>
+    <div class="infoPanel"><h3 id="title">Fases</h3><div id="bodyTxt">Clique em Sólidos, Líquidos e Gases para ver exemplos.</div>
+      <div class="actions"><button class="smallBtn" id="complete">Concluir</button><button class="smallBtn" id="next">Próxima</button></div>
+    </div>
+  </div>
+
+<script src="slidesData.js"></script>
+<script src="common.js"></script>
+<script>
+  const STAGE_INDEX = 4; updateProgressBar(document.getElementById('prog'),STAGE_INDEX);
+  const canvas = document.getElementById('canvas');
+  const bodyTxt = document.getElementById('bodyTxt');
+  document.getElementById('hot_solid').addEventListener('click', ()=> { bodyTxt.textContent='Sólidos: partículas minerais e matéria orgânica.'; showToast(canvas,'Sólidos'); markStageComplete(STAGE_INDEX); updateProgressBar(document.getElementById('prog'),STAGE_INDEX);});
+  document.getElementById('hot_water').addEventListener('click', ()=> { bodyTxt.textContent='Líquidos: água nos vazios — importante para circulação de íons.'; showToast(canvas,'Líquidos');});
+  document.getElementById('hot_air').addEventListener('click', ()=> { bodyTxt.textContent='Gasosos: ar nos vazios — afeta permeabilidade.'; showToast(canvas,'Gases');});
+  document.getElementById('next').addEventListener('click', ()=> location.href='stage-5.html');
+  document.getElementById('complete').addEventListener('click', ()=>{ markStageComplete(STAGE_INDEX); showToast(canvas,'Concluído');});
+</script>
+</body>
+</html>

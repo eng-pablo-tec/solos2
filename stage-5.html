@@ -1,0 +1,33 @@
+<!-- stage-5.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Etapa 5</title><link rel="stylesheet" href="common.css"></head>
+<body>
+  <div class="stageWrapper">
+    <div class="stageHeader"><h2>Etapa 5 — Granulometria</h2><div class="progressBar" id="prog"><div class="progressFill"></div></div></div>
+    <div class="stageCanvas" id="canvas">
+      <img class="bg" src="https://chb.com.br/storage/blog/213557.jpg" alt="stage5-bg (substitua por sua imagem)"/>
+      <div id="hot_sieve" class="hotspot" style="left:28%;top:56%;width:120px;height:120px;"><img src="https://chb.com.br/storage/blog/213557.jpg" alt="hot_sieve (substitua)"/><div class="label">Peneira</div></div>
+      <div id="hot_sample" class="hotspot" style="left:62%;top:60%;width:120px;height:120px;"><img src="https://chb.com.br/storage/blog/213557.jpg" alt="hot_sample (substitua)"/><div class="label">Amostra</div></div>
+    </div>
+    <div class="infoPanel"><h3>Conteúdo</h3><div id="content">Clique em 'Peneira' e 'Amostra' e calcule percentuais.</div>
+      <div class="actions"><button class="smallBtn" id="calcBtn">Calcular: 40% areia, 30% silte, 30% argila</button><button class="smallBtn" id="next">Próxima</button></div>
+    </div>
+  </div>
+
+<script src="slidesData.js"></script>
+<script src="common.js"></script>
+<script>
+  const STAGE_INDEX = 5; updateProgressBar(document.getElementById('prog'),STAGE_INDEX);
+  const canvas = document.getElementById('canvas');
+  document.getElementById('hot_sieve').addEventListener('click', ()=> showToast(canvas,'Peneira selecionada'));
+  document.getElementById('hot_sample').addEventListener('click', ()=> showToast(canvas,'Amostra pronta'));
+  document.getElementById('calcBtn').addEventListener('click', ()=> {
+    showToast(canvas,'Calculando...');
+    document.getElementById('content').innerHTML = 'Resultado: Fração dominante = <strong>Arena 40%</strong>.';
+    markStageComplete(STAGE_INDEX); updateProgressBar(document.getElementById('prog'),STAGE_INDEX);
+  });
+  document.getElementById('next').addEventListener('click', ()=> location.href='stage-6.html');
+</script>
+</body>
+</html>

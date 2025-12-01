@@ -1,0 +1,37 @@
+<!-- stage-6.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Etapa 6</title><link rel="stylesheet" href="common.css"></head>
+<body>
+  <div class="stageWrapper">
+    <div class="stageHeader"><h2>Etapa 6 — Limites de Atterberg</h2><div class="progressBar" id="prog"><div class="progressFill"></div></div></div>
+    <div class="stageCanvas" id="canvas"><img class="bg" src="https://chb.com.br/storage/blog/213557.jpg" alt="stage6-bg (substitua)"/></div>
+
+    <div class="infoPanel">
+      <h3>Calcule o IP</h3>
+      <div>LL: <input id="ll" type="number" style="width:80px"/> &nbsp; LP: <input id="lp" type="number" style="width:80px"/></div>
+      <div id="result" style="margin-top:8px"></div>
+      <div class="actions"><button class="smallBtn" id="check">Verificar</button><button class="smallBtn" id="next">Próxima</button></div>
+    </div>
+  </div>
+
+<script src="slidesData.js"></script>
+<script src="common.js"></script>
+<script>
+  const STAGE_INDEX = 6; updateProgressBar(document.getElementById('prog'),STAGE_INDEX);
+  document.getElementById('check').addEventListener('click', ()=> {
+    const ll = Number(document.getElementById('ll').value);
+    const lp = Number(document.getElementById('lp').value);
+    if (isNaN(ll) || isNaN(lp)) {
+      alert('Preencha LL e LP');
+      return;
+    }
+    const ip = ll - lp;
+    document.getElementById('result').innerHTML = `IP = ${ip}`;
+    showToast(document.getElementById('canvas'), `IP calculado: ${ip}`);
+    markStageComplete(STAGE_INDEX); updateProgressBar(document.getElementById('prog'),STAGE_INDEX);
+  });
+  document.getElementById('next').addEventListener('click', ()=> location.href='stage-7.html');
+</script>
+</body>
+</html>

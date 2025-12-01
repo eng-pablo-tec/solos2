@@ -1,0 +1,47 @@
+<!-- index.html — mapa do jogo -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Soils Quest — Menu</title>
+  <link rel="stylesheet" href="common.css" />
+</head>
+<body>
+  <div class="wrap">
+    <h1>Soils Quest — Mapa de Etapas</h1>
+    <p class="hint">Clique numa etapa para jogar. Progresso salvo automaticamente.</p>
+
+    <div id="stages" class="stagesGrid"></div>
+
+    <div class="controls">
+      <button id="resetBtn">Resetar Progresso</button>
+    </div>
+
+    <footer>Exemplo: cada etapa é um HTML separado (stage-1.html ...)</footer>
+  </div>
+
+  <script src="slidesData.js"></script>
+
+  <script>
+    // popula botões com base no slidesData (vindo do slidesData.js)
+    const stagesContainer = document.getElementById('stages');
+
+    for (let i = 0; i < slidesData.length; i++) {
+      const b = document.createElement('button');
+      b.className = 'stageBtn';
+      b.innerHTML = `<strong>Etapa ${i+1}</strong><br>${slidesData[i].title}`;
+      b.onclick = () => location.href = `stage-${i+1}.html`;
+      stagesContainer.appendChild(b);
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm('Resetar progresso?')) {
+        localStorage.removeItem('soilGame_progress');
+        alert('Progresso resetado.');
+        location.reload();
+      }
+    });
+  </script>
+</body>
+</html>
